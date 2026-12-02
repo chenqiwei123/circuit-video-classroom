@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电路小课堂 · 输入网址生成讲解动画</title>
+  <meta name="description" content="把电路教学网址变成儿童友好的讲解动画：电流、电压、电阻。" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">Ohmwork 电路入门 · 动画课堂</span>
+      <h1>贴一个教学网址，看电路知识变成动画</h1>
+      <p>面向小朋友的讲解动画：明亮卡通画面、会跳动的小电荷、大字口语字幕。下方粘贴课程链接，即可打开对应动画；也可以从课程列表直接选择。</p>
+    </header>
+
+    <section class="panel">
+      <div class="url-row">
+        <input id="url-input" type="text" placeholder="例如：https://ohmwork.linjiejim.com/learn/basics/voltage-current-resistance" />
+        <button id="url-go" class="btn">生成动画</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="player">
+      <div class="stage-box">
+        <div id="renderer">
+          <canvas id="stage" width="1920" height="1080"></canvas>
+        </div>
+        <div id="video-box">
+          <video id="lesson-video" controls playsinline></video>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="play-btn" class="icon-btn" title="播放 / 暂停"><span class="icon">⏸</span></button>
+        <button id="replay-btn" class="icon-btn" title="重播">↺</button>
+        <input id="progress" type="range" min="0" max="60" step="0.05" value="0" />
+        <span id="time-label">0:00 / 0:00</span>
+      </div>
+
+      <div id="chapter-bar" class="chapters"></div>
+
+      <div class="lesson-meta">
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-summary"></p>
+      </div>
+    </section>
+
+    <section class="list-section">
+      <h3>已收录课程</h3>
+      <div id="lesson-list" class="lesson-list"></div>
+    </section>
+
+    <section class="notes">
+      <div class="note">
+        <h4>画面与动画技巧</h4>
+        <ul>
+          <li>统一配色与元件：电池、电阻、开关、灯泡跨章节保持位置与颜色语义。</li>
+          <li>入场用弹跳缓动，小电荷带跳动与高光，灯泡有呼吸光晕。</li>
+          <li>章节按“总览 → 局部放大 → 回到总览”衔接，底部字幕自动折行托底。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h4>如何接入“新网址自动生成”</h4>
+        <ul>
+          <li>当前为静态演示站：内置课程在 <code>js/lessons.js</code>，网址通过 slug/URL 匹配。</li>
+          <li>完整自动化需要后端：抓取正文 → 抽取知识点与分镜 → 生成旁白与动画脚本 → 渲染成片。</li>
+          <li>预留位置：<code>window.findLesson</code> 命中不到时，可改为调用后端 API 返回课程数据。</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>电路小课堂 · 静态预览页面，动画在浏览器本地播放。</footer>
+  </div>
+
+  <script src="js/lessons.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>

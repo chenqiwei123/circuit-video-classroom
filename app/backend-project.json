@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "backend": "svg-canvas",
+  "capability": null,
+  "status": "initialized",
+  "releaseId": "code-video-20261102-r13",
+  "sourceRoot": "C:\\Users\\User\\AppData\\Local\\Doubao\\User Data\\Default\\.doubao\\agent_mode\\workspace\\.skills\\doubao-explainer-video",
+  "entrySha256": null,
+  "manifestSha256": "86e42d41f7d19a6ad7b20016649526b7f4b7ddec1c16666f008e2e059c86d2e3",
+  "sourceAuditStatus": "selected-audit-passed",
+  "dependenciesInstalled": false,
+  "rendered": false,
+  "renderProfile": {
+    "mode": "final"
+  },
+  "plannedResolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "layoutHelpers": [
+    "layout/layout.mjs",
+    "layout/layout.d.mts"
+  ]
+}

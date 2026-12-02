@@ -1,0 +1,476 @@
+// 儿童向卡通讲解动画渲染器（纯 Canvas，无外部依赖）。
+// 设计目标：明亮配色、圆润形状、元素弹跳/渐显、电荷活泼跳动，大字口语化。
+(function () {
+  const COLORS = {
+    bg: '#12263f',
+    bgSoft: '#1b3553',
+    wire: '#5b7fa6',
+    current: '#4be3c0',
+    currentDeep: '#2bb99a',
+    hot: '#ffd166',
+    cold: '#6ec6ff',
+    resistor: '#a7b8d6',
+    text: '#f4f9ff',
+    sub: '#b9cee6',
+    panel: 'rgba(255,255,255,0.10)',
+    line: 'rgba(255,255,255,0.16)',
+    bulb: '#ffef9e',
+  };
+
+  const TAU = Math.PI * 2;
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const easeOutBack = (t) => {
+    const c = 1.70158;
+    const x = clamp01(t) - 1;
+    return 1 + (c + 1) * x * x * x + c * x * x;
+  };
+  const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function mainCircuit(W, H) {
+    const rect = { x: W * 0.18, y: H * 0.28, w: W * 0.64, h: H * 0.42 };
+    return {
+      rect,
+      battery: { cx: rect.x, cy: rect.y + rect.h / 2 },
+      resistor: { x: rect.x + W * 0.18, y: rect.y },
+      switch: { x: rect.x + rect.w / 2, y: rect.y },
+      bulb: { cx: rect.x + rect.w, cy: rect.y + rect.h / 2 },
+    };
+  }
+
+  function drawWires(ctx, rect) {
+    ctx.save();
+    ctx.lineWidth = Math.max(6, rect.w * 0.006);
+    ctx.strokeStyle = COLORS.wire;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.restore();
+  }
+
+  function drawBattery(ctx, cx, cy, w, h, opts = {}) {
+    const { highlight = false, bounce = 0 } = opts;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, 1);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = highlight ? COLORS.hot : COLORS.text;
+    // 圆角电池主体
+    const bw = w, bh = h * 0.9;
+    rr(ctx, -bw / 2, -bh / 2, bw, bh, 16);
+    ctx.fillStyle = 'rgba(255,209,102,0.14)';
+    ctx.fill();
+    ctx.stroke();
+    // 长线正极（上）/短线负极（下）
+    const posY = -bh / 2, negY = bh / 2;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, posY); ctx.lineTo(w / 2, posY); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w / 4, negY); ctx.lineTo(w / 4, negY); ctx.stroke();
+    ctx.fillStyle = COLORS.hot;
+    ctx.font = '700 24px "Baloo 2", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('+', w / 2 + 30, posY);
+    ctx.fillStyle = COLORS.cold;
+    ctx.fillText('−', w / 2 + 30, negY);
+    if (bounce > 0) {
+      ctx.globalAlpha = clamp01(bounce) * 0.25;
+      ctx.fillStyle = COLORS.hot;
+      ctx.beginPath();
+      ctx.arc(0, 0, h * 0.75 + bounce * 10, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  function drawResistor(ctx, x, y, w, opts = {}) {
+    const { highlight = false, narrow = false } = opts;
+    ctx.save();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = highlight ? COLORS.hot : COLORS.resistor;
+    ctx.lineJoin = 'round';
+    const amp = narrow ? 13 : 19;
+    const teeth = 6;
+    const seg = w / teeth;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = 0; i < teeth; i++) {
+      const mid = x + seg * (i + 0.5);
+      const up = i % 2 === 0 ? -amp : amp;
+      ctx.lineTo(mid, y + up);
+      ctx.lineTo(x + seg * (i + 1), y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSwitch(ctx, x, y, open) {
+    ctx.save();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = COLORS.text;
+    ctx.fillStyle = COLORS.text;
+    ctx.beginPath(); ctx.arc(x - 36, y, 8, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 36, y, 8, 0, TAU); ctx.fill();
+    ctx.beginPath();
+    if (open) { ctx.moveTo(x - 36, y); ctx.lineTo(x + 28, y - 28); }
+    else { ctx.moveTo(x - 36, y); ctx.lineTo(x + 36, y); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBulb(ctx, cx, cy, r, lit, t) {
+    ctx.save();
+    const glow = lit ? 0.35 + Math.sin(t * 0.15) * 0.12 : 0;
+    if (lit) {
+      ctx.fillStyle = `rgba(255,239,158,${glow})`;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 16, 0, TAU); ctx.fill();
+    }
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = lit ? COLORS.bulb : COLORS.resistor;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.5, cy);
+    ctx.lineTo(cx, cy - r * 0.4);
+    ctx.lineTo(cx + r * 0.5, cy);
+    ctx.stroke();
+    if (lit) {
+      ctx.fillStyle = COLORS.bulb;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.32, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 沿矩形回路跑动的小电荷；带上下跳动与拖尾光晕。
+  function chargeDots(ctx, rect, phase, count, opts = {}) {
+    const { color = COLORS.current, radius = 10, speed = 1, active = true, hop = true } = opts;
+    const { x, y, w, h } = rect;
+    const perimeter = 2 * (w + h);
+    const segL = [w, h, w, h];
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      let d = ((phase * speed + i * (perimeter / count)) % perimeter + perimeter) % perimeter;
+      let side = 0;
+      while (d > segL[side]) { d -= segL[side]; side++; }
+      let px, py;
+      if (side === 0) { px = x + d; py = y; }
+      else if (side === 1) { px = x + w; py = y + d; }
+      else if (side === 2) { px = x + w - d; py = y + h; }
+      else { px = x; py = y + h - d; }
+      const jump = hop && active ? Math.abs(Math.sin(phase * 0.35 + i)) * 7 : 0;
+      pts.push([px, py - jump, i]);
+    }
+    ctx.save();
+    ctx.fillStyle = active ? color : '#5d7488';
+    for (const [px, py, i] of pts) {
+      if (active) {
+        ctx.fillStyle = 'rgba(75,227,192,0.18)';
+        ctx.beginPath(); ctx.arc(px, py, radius + 5, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = active ? color : '#5d7488';
+      ctx.beginPath(); ctx.arc(px, py, radius, 0, TAU); ctx.fill();
+      // 小高光，像卡通糖豆
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.arc(px - radius * 0.3, py - radius * 0.3, radius * 0.28, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    return pts;
+  }
+
+  function bigTag(ctx, x, y, symbol, name, unit, color, appear) {
+    const a = easeOutBack(appear);
+    ctx.save();
+    ctx.globalAlpha = clamp01(a);
+    ctx.translate(x, y + (1 - a) * 26);
+    ctx.font = '700 34px "Baloo 2", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(symbol, 0, 0);
+    ctx.font = '700 30px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText(name, 56, 0);
+    ctx.font = '400 22px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = COLORS.sub;
+    ctx.fillText(unit, 56, 34);
+    ctx.restore();
+  }
+
+  // ---------- 各分镜 ----------
+  const BEATS = {
+    overview(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100, { bounce: easeOut(local / 20) });
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      const tags = [
+        { x: W * 0.28, y: H * 0.82, sym: 'I', name: '电流', unit: '单位 安培 A', color: COLORS.current, at: 14 },
+        { x: W * 0.48, y: H * 0.82, sym: 'V', name: '电压', unit: '单位 伏特 V', color: COLORS.hot, at: 34 },
+        { x: W * 0.68, y: H * 0.82, sym: 'R', name: '电阻', unit: '单位 欧姆 Ω', color: COLORS.resistor, at: 54 },
+      ];
+      tags.forEach((tg) => bigTag(ctx, tg.x, tg.y, tg.sym, tg.name, tg.unit, tg.color, (local - tg.at) / 16));
+    },
+
+    current(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100);
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      const zoom = { x: c.rect.x + 120, y: c.rect.y - 50, w: c.rect.w - 240, h: 80 };
+      ctx.save();
+      ctx.strokeStyle = COLORS.wire; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(zoom.x, zoom.y + zoom.h / 2); ctx.lineTo(zoom.x + zoom.w, zoom.y + zoom.h / 2); ctx.stroke();
+      chargeDots(ctx, zoom, local, 16, { radius: 11, speed: 1.4 });
+      ctx.restore();
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.current;
+      ctx.fillText('I  电流 · 安培（A）', W / 2, H * 0.78);
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText('排队往前跑的小电荷，越多电流越大', W / 2, H * 0.83);
+      ctx.restore();
+    },
+
+    voltage(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 150, 120, { highlight: true });
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      const bx = c.battery.cx - 130;
+      const topY = c.battery.cy - 60, botY = c.battery.cy + 60;
+      const grow = easeOut(local / 24);
+      ctx.save();
+      ctx.strokeStyle = COLORS.hot; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(bx, botY); ctx.lineTo(bx, topY); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx, topY); ctx.lineTo(bx - 14, topY + 20); ctx.lineTo(bx + 14, topY + 20);
+      ctx.closePath(); ctx.fillStyle = COLORS.hot; ctx.fill();
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'right';
+      ctx.fillStyle = COLORS.hot; ctx.fillText('电位高（正极）', bx - 24, topY);
+      ctx.fillStyle = COLORS.cold; ctx.fillText('电位低（负极）', bx - 24, botY);
+      ctx.restore();
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.hot;
+      ctx.fillText('V  电压 · 伏特（V）', W / 2, H * 0.78);
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText('推小电荷往前走的“推力”', W / 2, H * 0.83);
+      ctx.restore();
+    },
+
+    resistance(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100);
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 250, { highlight: true, narrow: true });
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, { x: c.rect.x, y: c.rect.y, w: 360, h: 60 }, local, 7, { radius: 10 });
+      chargeDots(ctx, { x: c.rect.x + 620, y: c.rect.y, w: c.rect.w - 620, h: 60 }, local, 3, { radius: 10, speed: 0.6 });
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.resistor;
+      ctx.fillText('R  电阻 · 欧姆（Ω）', W / 2, H * 0.78);
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText('像减速带一样，让小电荷慢下来', W / 2, H * 0.83);
+      ctx.restore();
+    },
+
+    analogy(ctx, W, H, local, frames, t) {
+      const mid = W / 2, wy = H * 0.42;
+      ctx.save();
+      ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(mid, H * 0.2); ctx.lineTo(mid, H * 0.72); ctx.stroke();
+      // 左：水路
+      ctx.font = '700 26px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = COLORS.cold; ctx.fillText('水路（打比方）', mid / 2, H * 0.26);
+      ctx.fillStyle = COLORS.panel; ctx.strokeStyle = COLORS.cold; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mid / 2 - 230, wy, 48, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = COLORS.wire; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(mid / 2 - 182, wy); ctx.lineTo(mid / 2 + 170, wy); ctx.stroke();
+      ctx.strokeStyle = COLORS.resistor;
+      ctx.beginPath(); ctx.moveTo(mid / 2 + 70, wy - 18); ctx.lineTo(mid / 2 + 70, wy + 18); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const px = mid / 2 - 170 + ((local * 1.2 + i * 50) % 320);
+        ctx.fillStyle = COLORS.cold;
+        ctx.beginPath(); ctx.arc(px, wy, 8, 0, TAU); ctx.fill();
+      }
+      // 右：电路
+      ctx.fillStyle = COLORS.current; ctx.fillText('电路（对应）', mid + mid / 2, H * 0.26);
+      drawBattery(ctx, mid + mid / 2 - 230, wy, 100, 80);
+      ctx.strokeStyle = COLORS.wire; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(mid + mid / 2 - 180, wy); ctx.lineTo(mid + mid / 2 + 170, wy); ctx.stroke();
+      drawResistor(ctx, mid + mid / 2 + 50, wy, 120, { narrow: true });
+      for (let i = 0; i < 8; i++) {
+        const px = mid + mid / 2 - 160 + ((local * 1.2 + i * 50) % 300);
+        ctx.fillStyle = COLORS.current;
+        ctx.beginPath(); ctx.arc(px, wy, 8, 0, TAU); ctx.fill();
+      }
+      const pairs = [
+        { y: wy + 110, l: '水泵 → 提供水压', r: '电池 → 提供电压' },
+        { y: wy + 158, l: '水流', r: '电流' },
+        { y: wy + 206, l: '细管子（阻碍）', r: '电阻（阻碍）' },
+      ];
+      ctx.font = '400 23px "Microsoft YaHei", sans-serif';
+      for (const p of pairs) {
+        ctx.fillStyle = COLORS.sub; ctx.fillText(p.l, mid / 2, p.y);
+        ctx.fillStyle = COLORS.text; ctx.fillText(p.r, mid + mid / 2, p.y);
+      }
+      ctx.restore();
+    },
+
+    loop(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      const open = local > frames * 0.5;
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100);
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, open);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, !open, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10, active: !open });
+      ctx.save();
+      ctx.textAlign = 'center';
+      if (open) {
+        ctx.font = '700 30px "Microsoft YaHei", sans-serif'; ctx.fillStyle = COLORS.hot;
+        ctx.fillText('路一断开，小电荷就停下', W / 2, H * 0.78);
+      } else {
+        ctx.font = '700 30px "Microsoft YaHei", sans-serif'; ctx.fillStyle = COLORS.current;
+        ctx.fillText('连成一个圈，电荷才能跑起来', W / 2, H * 0.78);
+      }
+      ctx.restore();
+    },
+
+    summary(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100);
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      const cardY = H * 0.6;
+      const cards = [
+        { x: W * 0.18, title: '电压越大', arrow: '→ 电流越大', dense: true },
+        { x: W * 0.56, title: '电阻越大', arrow: '→ 电流越小', dense: false },
+      ];
+      cards.forEach((card, ci) => {
+        const appear = easeOutBack((local - ci * 12) / 18);
+        ctx.save();
+        ctx.globalAlpha = clamp01(appear);
+        ctx.translate(0, (1 - appear) * 22);
+        rr(ctx, card.x, cardY, W * 0.26, H * 0.18, 22);
+        ctx.fillStyle = COLORS.panel; ctx.fill();
+        ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '700 26px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = COLORS.text; ctx.textAlign = 'left';
+        ctx.fillText(card.title, card.x + 30, cardY + 44);
+        ctx.font = '400 25px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = COLORS.current;
+        ctx.fillText(card.arrow, card.x + 30, cardY + 92);
+        const n = card.dense ? 9 : 3;
+        for (let i = 0; i < n; i++) {
+          ctx.fillStyle = COLORS.current;
+          ctx.beginPath(); ctx.arc(card.x + W * 0.16 + i * 22, cardY + 92, 9, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+      });
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '700 28px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.hot;
+      ctx.fillText('I 电流 · V 电压 · R 电阻', W / 2, H * 0.88);
+      ctx.restore();
+    },
+  };
+
+  // 渲染器工厂：由播放器调用。
+  window.createLessonRenderer = function (lesson, canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const segs = lesson.segments;
+    // 每段固定时长（秒），与口语化旁白节奏匹配；可后续按真实音频时长调整。
+    const SECONDS_PER_SEG = [5.2, 8.6, 10.6, 5.8, 6.8, 5.6, 8.2];
+    const fps = 30;
+    const segSec = segs.map((_, i) => SECONDS_PER_SEG[i] || 6);
+    const totalSec = segSec.reduce((a, b) => a + b, 0);
+    const totalFrames = Math.round(totalSec * fps);
+
+    function segAt(timeSec) {
+      let acc = 0;
+      for (let i = 0; i < segSec.length; i++) {
+        if (timeSec < acc + segSec[i]) return { seg: segs[i], index: i, local: timeSec - acc, frames: Math.round(segSec[i] * fps) };
+        acc += segSec[i];
+      }
+      const last = segSec.length - 1;
+      return { seg: segs[last], index: last, local: segSec[last], frames: Math.round(segSec[last] * fps) };
+    }
+
+    function drawSubtitle(seg) {
+      ctx.save();
+      const maxW = W - 320;
+      ctx.font = '500 30px "Microsoft YaHei", sans-serif';
+      const chars = [...seg.narration];
+      const lines = [];
+      let line = '';
+      for (const ch of chars) {
+        if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line) lines.push(line);
+      const boxH = lines.length * 42 + 28;
+      const boxY = H - 150;
+      ctx.fillStyle = 'rgba(10,22,38,0.72)';
+      rr(ctx, 160, boxY, W - 320, boxH, 18); ctx.fill();
+      ctx.fillStyle = COLORS.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln, W / 2, boxY + boxH / 2 + (i - (lines.length - 1) / 2) * 42);
+      });
+      ctx.restore();
+    }
+
+    return {
+      fps, totalSec, totalFrames,
+      render(timeSec) {
+        const { seg, index, local, frames } = segAt(timeSec);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, COLORS.bg);
+        grad.addColorStop(1, COLORS.bgSoft);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        // 顶部标题
+        ctx.save();
+        ctx.font = '600 26px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = COLORS.sub;
+        ctx.textAlign = 'left';
+        ctx.fillText(`${lesson.title}　|　${seg.title}`, 80, 80);
+        ctx.restore();
+        const beat = BEATS[seg.beats] || BEATS.overview;
+        beat(ctx, W, H, Math.round(local * fps), frames, Math.round(timeSec * fps));
+        drawSubtitle(seg);
+      },
+    };
+  };
+})();

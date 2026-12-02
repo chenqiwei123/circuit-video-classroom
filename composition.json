@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24
+  },
+  "audioMode": "narration",
+  "renderProfile": {
+    "mode": "final"
+  },
+  "segments": [
+    {
+      "id": "main",
+      "frames": 1332,
+      "layers": [
+        {
+          "type": "sequence",
+          "pattern": "out/final/frames/frame-%06d.png",
+          "startNumber": 0,
+          "sourceStartFrame": 0,
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "opacity": 1
+        }
+      ]
+    }
+  ],
+  "audio": [
+    {
+      "id": "voice-s1",
+      "role": "narration",
+      "file": "audio/norm/S1.wav",
+      "startFrame": 0,
+      "volume": 1,
+      "text": "所有电路，都靠三个量来描述：电流、电压、电阻。"
+    },
+    {
+      "id": "voice-s2",
+      "role": "narration",
+      "file": "audio/norm/S2.wav",
+      "startFrame": 144,
+      "volume": 1,
+      "text": "金属导线里有自由电子，朝一个方向流动，就是电流。每秒流过的电荷越多，电流越大，单位是安培，符号 A。"
+    },
+    {
+      "id": "voice-s3",
+      "role": "narration",
+      "file": "audio/norm/S3.wav",
+      "startFrame": 366,
+      "volume": 1,
+      "text": "电荷不会自己动，得有东西推它，这个推力就是电压。电压是两点之间的电位差，单位伏特，符号 V；电池正极比负极高一点五伏。"
+    },
+    {
+      "id": "voice-s4",
+      "role": "narration",
+      "file": "audio/norm/S4.wav",
+      "startFrame": 636,
+      "volume": 1,
+      "text": "电荷穿过材料，总会被阻碍，这种阻碍叫电阻，单位欧姆，符号 Ω。"
+    },
+    {
+      "id": "voice-s5",
+      "role": "narration",
+      "file": "audio/norm/S5.wav",
+      "startFrame": 792,
+      "volume": 1,
+      "text": "用水来想象：水泵是电池，提供水压；水流是电流；细管子就是电阻。"
+    },
+    {
+      "id": "voice-s6",
+      "role": "narration",
+      "file": "audio/norm/S6.wav",
+      "startFrame": 972,
+      "volume": 1,
+      "text": "电流只在闭合的回路里流动，断开一处，电流就归零。"
+    },
+    {
+      "id": "voice-s7",
+      "role": "narration",
+      "file": "audio/norm/S7.wav",
+      "startFrame": 1122,
+      "volume": 1,
+      "text": "记住两条：电压越高，电流越大；电阻越大，电流越小。下一课，用公式把它写出来。"
+    },
+    {
+      "id": "bgm",
+      "role": "music",
+      "file": "audio/norm/music.wav",
+      "startFrame": 0,
+      "volume": 0.18,
+      "loop": false,
+      "fadeInSec": 1.0,
+      "fadeOutSec": 1.5
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# 依赖
+node_modules/
+
+# 渲染中间产物（帧序列、临时抽帧目录、合成临时文件）
+app/out/
+web/assets/*-check/
+.compose-*/
+
+# 原始/重复音频（仅保留 audio/norm 规范化旁白与配乐）
+app/audio/S*.wav
+
+# 大体积内嵌字体（渲染工程自带，不在站点内使用）
+app/public/fonts/
+
+# 根目录重复成片（站点内 web/assets/lesson-1.mp4 为交付件）
+/电压电流电阻-讲解动画.mp4
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.log
