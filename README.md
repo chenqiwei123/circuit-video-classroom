@@ -27,12 +27,12 @@ python -m http.server 8765 --bind 127.0.0.1
 ## 目录结构
 
 ```
+index.html           站点入口（仓库根目录，GitHub Pages 直接访问）
 web/
-  index.html          页面入口
   css/style.css       儿童向明亮样式
-  js/lessons.js       课程库：网址/slug → 脚本分镜映射（接入后端后替换这里）
-  js/renderer.js      纯 Canvas 卡通动画渲染器（七类分镜节拍）
-  js/player.js        播放器控制：进度、章节、网址检索、列表
+  js/lessons.js      课程库：网址/slug → 脚本分镜映射（接入后端后替换这里）
+  js/renderer.js     纯 Canvas 卡通动画渲染器（七类分镜节拍）
+  js/player.js       播放器控制：进度、章节、网址检索、列表
   assets/lesson-1.mp4 上一版导出的成片（电压、电流与电阻）
 app/                  上一版 svg-canvas 代码渲染工程（帧、旁白、合成配置）
 ```

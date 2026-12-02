@@ -7,7 +7,7 @@ window.LESSON_LIBRARY = [
     title: '电压、电流与电阻',
     grade: '入门 · 适合小学生',
     summary: '用一圈小彩灯和一群跑动的小电荷，认识电流、电压、电阻三个好朋友。',
-    video: 'assets/lesson-1.mp4',
+    video: 'web/assets/lesson-1.mp4',
     scene: 'circuit',
     segments: [
       {

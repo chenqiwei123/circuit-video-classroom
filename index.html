@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>电路小课堂 · 输入网址生成讲解动画</title>
   <meta name="description" content="把电路教学网址变成儿童友好的讲解动画：电流、电压、电阻。" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="web/css/style.css" />
 </head>
 <body>
   <div class="wrap">
@@ -65,7 +65,7 @@
       <div class="note">
         <h4>如何接入“新网址自动生成”</h4>
         <ul>
-          <li>当前为静态演示站：内置课程在 <code>js/lessons.js</code>，网址通过 slug/URL 匹配。</li>
+          <li>当前为静态演示站：内置课程在 <code>web/js/lessons.js</code>，网址通过 slug/URL 匹配。</li>
           <li>完整自动化需要后端：抓取正文 → 抽取知识点与分镜 → 生成旁白与动画脚本 → 渲染成片。</li>
           <li>预留位置：<code>window.findLesson</code> 命中不到时，可改为调用后端 API 返回课程数据。</li>
         </ul>
@@ -75,8 +75,8 @@
     <footer>电路小课堂 · 静态预览页面，动画在浏览器本地播放。</footer>
   </div>
 
-  <script src="js/lessons.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/player.js"></script>
+  <script src="web/js/lessons.js"></script>
+  <script src="web/js/renderer.js"></script>
+  <script src="web/js/player.js"></script>
 </body>
 </html>
