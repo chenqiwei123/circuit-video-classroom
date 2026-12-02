@@ -1,4 +1,4 @@
-// 播放器控制器：绑定 Canvas 渲染器、控制条、网址检索与课程列表。
+// 播放器控制器：绑定 Canvas 渲染器、旁白音频、控制条、网址检索与课程列表。
 (function () {
   const canvas = document.getElementById('stage');
   const rendererBox = document.getElementById('renderer');
@@ -22,6 +22,9 @@
   let playing = false;
   let elapsed = 0;
   let lastTs = 0;
+  let audioPool = [];      // 每段旁白 <audio>
+  let activeAudio = null; // 当前正在播的旁白
+  let activeIndex = -1;
 
   function fmt(sec) {
     const m = Math.floor(sec / 60);
@@ -34,6 +37,46 @@
     statusBox.className = 'status ' + (kind || '');
   }
 
+  // 预加载课程旁白音频；无音频字段的课程跳过。
+  function buildAudioPool(lesson) {
+    audioPool.forEach((a) => { a.pause(); a.src = ''; });
+    audioPool = [];
+    activeAudio = null;
+    activeIndex = -1;
+    lesson.segments.forEach((seg) => {
+      if (!seg.audio) { audioPool.push(null); return; }
+      const el = new Audio(seg.audio);
+      el.preload = 'auto';
+      el.addEventListener('error', () => { /* 音频缺失时静默降级为纯画面 */ });
+      audioPool.push(el);
+    });
+  }
+
+  // 根据当前时间定位章节，同步对应旁白。
+  function syncAudio() {
+    if (!renderer) return;
+    const seg = renderer.segAt(elapsed);
+    const i = seg.index;
+    const el = audioPool[i];
+    if (!el) return;
+
+    if (i !== activeIndex) {
+      // 切换章节：停掉旧旁白，播新章节旁白并对齐到段内偏移。
+      if (activeAudio) activeAudio.pause();
+      activeIndex = i;
+      activeAudio = el;
+      const local = Math.max(0, elapsed - renderer.segStart[i]);
+      el.currentTime = Math.min(local, el.duration || local);
+      if (playing) el.play().catch(() => {});
+    } else if (playing && el.paused) {
+      el.play().catch(() => {});
+    }
+  }
+
+  function pauseAllAudio() {
+    audioPool.forEach((a) => a && a.pause());
+  }
+
   function buildChapters(lesson) {
     chapterBar.innerHTML = '';
     lesson.segments.forEach((seg, i) => {
@@ -42,9 +85,14 @@
       b.textContent = seg.title;
       b.addEventListener('click', () => {
         if (!renderer) return;
-        const before = lesson.segments.slice(0, i).reduce((a, _, k) => a + renderer.segSec[k], 0);
-        elapsed = before + 0.05;
-        if (!playing) { playing = true; lastTs = performance.now(); loop(); }
+        elapsed = renderer.segStart[i] + 0.05;
+        syncAudio();
+        if (!playing) {
+          playing = true;
+          lastTs = performance.now();
+          playBtn.querySelector('.icon').textContent = '⏸';
+          loop();
+        }
       });
       chapterBar.appendChild(b);
     });
@@ -57,17 +105,22 @@
     lessonTitle.textContent = lesson.title;
     lessonSummary.textContent = lesson.summary;
     renderer = window.createLessonRenderer(lesson, canvas);
+    buildAudioPool(lesson);
     buildChapters(lesson);
     progress.max = renderer.totalSec;
     elapsed = 0;
-    playing = true;
-    lastTs = performance.now();
-    setStatus('正在播放网页动画 · 可点击章节跳转', 'ok');
-    loop();
+    playing = false;
+    lastTs = 0;
+    renderer.render(0);
+    progress.value = 0;
+    timeLabel.textContent = `${fmt(0)} / ${fmt(renderer.totalSec)}`;
+    playBtn.querySelector('.icon').textContent = '▶';
+    setStatus('点击 ▶ 播放动画与旁白（浏览器需先点一下才允许出声）', 'warn');
   }
 
   function loadVideo(lesson) {
     currentLesson = lesson;
+    pauseAllAudio();
     rendererBox.style.display = 'none';
     videoBox.style.display = 'block';
     lessonTitle.textContent = lesson.title;
@@ -91,6 +144,7 @@
       }
     }
     renderer.render(elapsed);
+    syncAudio();
     progress.value = elapsed;
     timeLabel.textContent = `${fmt(elapsed)} / ${fmt(renderer.totalSec)}`;
     if (playing) raf = requestAnimationFrame(loop);
@@ -98,19 +152,35 @@
 
   playBtn.addEventListener('click', () => {
     if (!renderer) return;
-    if (playing) { playing = false; cancelAnimationFrame(raf); }
-    else { playing = true; lastTs = performance.now(); loop(); }
+    if (playing) {
+      playing = false;
+      cancelAnimationFrame(raf);
+      pauseAllAudio();
+      playBtn.querySelector('.icon').textContent = '▶';
+    } else {
+      playing = true;
+      lastTs = performance.now();
+      syncAudio();
+      playBtn.querySelector('.icon').textContent = '⏸';
+      loop();
+    }
   });
 
   replayBtn.addEventListener('click', () => {
     if (!renderer) return;
-    elapsed = 0; playing = true; lastTs = performance.now(); loop();
+    elapsed = 0;
+    playing = true;
+    lastTs = performance.now();
+    syncAudio();
+    playBtn.querySelector('.icon').textContent = '⏸';
+    loop();
   });
 
   progress.addEventListener('input', () => {
     if (!renderer) return;
     elapsed = Number(progress.value);
     renderer.render(elapsed);
+    syncAudio();
   });
 
   function resolveQuery() {
@@ -142,8 +212,13 @@
   video.addEventListener('pause', () => { playBtn.querySelector('.icon').textContent = '▶'; });
   playBtn.addEventListener('click', () => { if (videoBox.style.display === 'block') { video.paused ? video.play() : video.pause(); } });
 
+  // 页面隐藏时暂停旁白，避免后台继续出声。
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseAllAudio();
+  });
+
   // 初始化：默认加载第一课的网页动画
-  window.__player = { get elapsed() { return elapsed; }, get renderer() { return renderer; }, get playing() { return playing; } };
+  window.__player = { get elapsed() { return elapsed; }, get renderer() { return renderer; }, get playing() { return playing; }, get audioPool() { return audioPool; } };
   renderList();
   if (window.LESSON_LIBRARY.length) loadLesson(window.LESSON_LIBRARY[0]);
 })();

@@ -410,21 +410,24 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
     const segs = lesson.segments;
-    // 每段固定时长（秒），与口语化旁白节奏匹配；可后续按真实音频时长调整。
-    const SECONDS_PER_SEG = [5.2, 8.6, 10.6, 5.8, 6.8, 5.6, 8.2];
     const fps = 30;
-    const segSec = segs.map((_, i) => SECONDS_PER_SEG[i] || 6);
-    const totalSec = segSec.reduce((a, b) => a + b, 0);
+    const GAP = 0.25; // 段间停顿（秒）
+    // 每段时长优先取真实旁白时长 audioSec，否则给 6 秒默认值。
+    const segSec = segs.map((seg) => (Number(seg.audioSec) > 0 ? Number(seg.audioSec) : 6));
+    const segStart = [];
+    let acc = 0;
+    segSec.forEach((s, i) => { segStart.push(acc); acc += s + (i < segSec.length - 1 ? GAP : 0); });
+    const totalSec = acc;
     const totalFrames = Math.round(totalSec * fps);
 
     function segAt(timeSec) {
-      let acc = 0;
       for (let i = 0; i < segSec.length; i++) {
-        if (timeSec < acc + segSec[i]) return { seg: segs[i], index: i, local: timeSec - acc, frames: Math.round(segSec[i] * fps) };
-        acc += segSec[i];
+        if (timeSec < segStart[i] + segSec[i]) {
+          return { seg: segs[i], index: i, local: timeSec - segStart[i], frames: Math.round(segSec[i] * fps), start: segStart[i] };
+        }
       }
       const last = segSec.length - 1;
-      return { seg: segs[last], index: last, local: segSec[last], frames: Math.round(segSec[last] * fps) };
+      return { seg: segs[last], index: last, local: segSec[last], frames: Math.round(segSec[last] * fps), start: segStart[last] };
     }
 
     function drawSubtitle(seg) {
@@ -451,7 +454,7 @@
     }
 
     return {
-      fps, totalSec, totalFrames,
+      fps, totalSec, totalFrames, segSec, segStart, segAt,
       render(timeSec) {
         const { seg, index, local, frames } = segAt(timeSec);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
