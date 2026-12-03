@@ -204,6 +204,80 @@
     ctx.restore();
   }
 
+  // ---------- 第 2 课辅助绘制 ----------
+  function ohmOverviewCard(ctx, W, H, appear) {
+    const cardW = W * 0.46, cardH = H * 0.34;
+    const x = (W - cardW) / 2, y = H * 0.30;
+    const a = easeOutBack(appear);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.translate(0, Math.max(0, 1 - a) * 30);
+    rr(ctx, x, y, cardW, cardH, 30);
+    ctx.fillStyle = COLORS.panel; ctx.fill();
+    ctx.strokeStyle = COLORS.line; ctx.lineWidth = 3; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 128px "Baloo 2", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText('I = V / R', W / 2, y + cardH * 0.46);
+    ctx.font = '400 30px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = COLORS.sub;
+    ctx.fillText('欧姆定律 · 整门课最常用的公式', W / 2, y + cardH * 0.80);
+    ctx.restore();
+  }
+
+  function ohmOverviewDecor(ctx, W, H, local) {
+    const dots = [
+      { x: W * 0.20, y: H * 0.40, n: 4, color: COLORS.current },
+      { x: W * 0.78, y: H * 0.56, n: 4, color: COLORS.hot },
+    ];
+    dots.forEach((g) => {
+      for (let i = 0; i < g.n; i++) {
+        const px = g.x + Math.sin(local * 0.12 + i) * 26;
+        const py = g.y + Math.cos(local * 0.15 + i * 1.3) * 18;
+        ctx.fillStyle = g.color;
+        ctx.beginPath(); ctx.arc(px, py, 12, 0, TAU); ctx.fill();
+      }
+    });
+  }
+
+  function ohmCompare(ctx, W, H, local, opts) {
+    const { leftTitle, rightTitle, leftSub, rightSub, leftDots, rightDots, leftColor, rightColor, note } = opts;
+    const cardW = W * 0.35, cardH = H * 0.30;
+    const lx = W * 0.10, rx = W * 0.55, cy = H * 0.34;
+    const drawCard = (x, title, sub, n, color) => {
+      const appear = easeOutBack(local / 20);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      rr(ctx, x, cy, cardW, cardH, 26);
+      ctx.fillStyle = COLORS.panel; ctx.fill();
+      ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 30px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.text;
+      ctx.fillText(title, x + cardW / 2, cy + 50);
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText(sub, x + cardW / 2, cy + 96);
+      for (let i = 0; i < n; i++) {
+        const px = x + cardW / 2 + (i - (n - 1) / 2) * 44;
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(px, cy + cardH - 60, 13, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    };
+    drawCard(lx, leftTitle, leftSub, leftDots, leftColor);
+    drawCard(rx, rightTitle, rightSub, rightDots, rightColor);
+    ctx.save();
+    ctx.strokeStyle = COLORS.current; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(lx + cardW + 24, cy + cardH / 2); ctx.lineTo(rx - 24, cy + cardH / 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rx - 24, cy + cardH / 2); ctx.lineTo(rx - 48, cy + cardH / 2 - 16); ctx.lineTo(rx - 48, cy + cardH / 2 + 16);
+    ctx.closePath(); ctx.fillStyle = COLORS.current; ctx.fill();
+    ctx.textAlign = 'center'; ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = COLORS.sub; ctx.fillText(note, W / 2, cy + cardH + 50);
+    ctx.restore();
+  }
+
   // ---------- 各分镜 ----------
   const BEATS = {
     overview(ctx, W, H, local, frames, t) {
@@ -378,7 +452,7 @@
       cards.forEach((card, ci) => {
         const appear = easeOutBack((local - ci * 12) / 18);
         ctx.save();
-        ctx.globalAlpha = clamp01(appear);
+        ctx.globalAlpha = 1;
         ctx.translate(0, (1 - appear) * 22);
         rr(ctx, card.x, cardY, W * 0.26, H * 0.18, 22);
         ctx.fillStyle = COLORS.panel; ctx.fill();
@@ -401,6 +475,133 @@
       ctx.font = '700 28px "Microsoft YaHei", sans-serif';
       ctx.fillStyle = COLORS.hot;
       ctx.fillText('I 电流 · V 电压 · R 电阻', W / 2, H * 0.88);
+      ctx.restore();
+    },
+
+    // ---------- 第 2 课：欧姆定律 ----------
+    ohmOverview(ctx, W, H, local, frames, t) {
+      ohmOverviewCard(ctx, W, H, local / 24);
+      ohmOverviewDecor(ctx, W, H, local);
+    },
+
+    ohmCircuit(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 150, 120, { highlight: true });
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawSwitch(ctx, c.switch.x, c.switch.y, false);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      const bx = c.battery.cx - 150;
+      const topY = c.battery.cy - 70, botY = c.battery.cy + 70;
+      ctx.save();
+      ctx.strokeStyle = COLORS.hot; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(bx, botY); ctx.lineTo(bx, topY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, topY); ctx.lineTo(bx - 14, topY + 20); ctx.lineTo(bx + 14, topY + 20);
+      ctx.closePath(); ctx.fillStyle = COLORS.hot; ctx.fill();
+      ctx.restore();
+    },
+
+    ohmVoltUp(ctx, W, H, local, frames, t) {
+      ohmCompare(ctx, W, H, local, {
+        leftTitle: '电压加倍', leftSub: '推得更用力', leftDots: 4, leftColor: COLORS.hot,
+        rightTitle: '电流加倍', rightSub: '小电荷更多更快', rightDots: 8, rightColor: COLORS.current,
+        note: '电压越大，电流越大（成正比）',
+      });
+    },
+
+    ohmResistUp(ctx, W, H, local, frames, t) {
+      ohmCompare(ctx, W, H, local, {
+        leftTitle: '电阻加倍', leftSub: '路变窄了', leftDots: 4, leftColor: COLORS.resistor,
+        rightTitle: '电流减半', rightSub: '小电荷挤得慢', rightDots: 2, rightColor: COLORS.cold,
+        note: '电阻越大，电流越小（成反比）',
+      });
+    },
+
+    ohmFormula(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.14, sym: 'I', name: '电流', color: COLORS.current },
+        { x: W * 0.40, sym: 'V', name: '电压', color: COLORS.hot },
+        { x: W * 0.66, sym: 'R', name: '电阻', color: COLORS.resistor },
+      ];
+      const cardW = W * 0.20, cardH = H * 0.30, cy = H * 0.34;
+      cards.forEach((card) => {
+        rr(ctx, card.x, cy, cardW, cardH, 24);
+        ctx.fillStyle = COLORS.panel; ctx.fill();
+        ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 64px "Baloo 2", "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = card.color;
+        ctx.fillText(card.sym, card.x + cardW / 2, cy + cardH * 0.42);
+        ctx.font = '400 28px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = COLORS.text;
+        ctx.fillText(card.name, card.x + cardW / 2, cy + cardH * 0.74);
+      });
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.font = '400 26px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText('知道任意两个量，就能求出第三个', W / 2, cy + cardH + 60);
+      ctx.restore();
+    },
+
+    ohmExample(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.12, big: '5 V', sub: '电源电压' },
+        { x: W * 0.40, big: '1 kΩ', sub: '电阻' },
+        { x: W * 0.68, big: '5 mA', sub: '电流' },
+      ];
+      cards.forEach((card, ci) => {
+        const appear = easeOutBack((local - ci * 12) / 18);
+        ctx.save();
+        ctx.globalAlpha = 1;
+        const cardW = W * 0.20, cardH = H * 0.26;
+        rr(ctx, card.x, H * 0.38, cardW, cardH, 24);
+        ctx.fillStyle = COLORS.panel; ctx.fill();
+        ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 54px "Baloo 2", "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = ci === 2 ? COLORS.current : COLORS.text;
+        ctx.fillText(card.big, card.x + cardW / 2, H * 0.38 + cardH * 0.45);
+        ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = COLORS.sub;
+        ctx.fillText(card.sub, card.x + cardW / 2, H * 0.38 + cardH * 0.78);
+        ctx.restore();
+      });
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.font = '400 26px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.hot;
+      ctx.fillText('口算窍门：伏特 ÷ 千欧，直接就是毫安', W / 2, H * 0.74);
+      ctx.restore();
+    },
+
+    ohmGraph(ctx, W, H, local, frames, t) {
+      const ox = W * 0.30, oy = H * 0.72, axEnd = W * 0.82, ayTop = H * 0.28;
+      ctx.save();
+      // 坐标轴
+      ctx.strokeStyle = COLORS.line; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(axEnd, oy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, ayTop); ctx.stroke();
+      // 箭头
+      ctx.fillStyle = COLORS.line;
+      ctx.beginPath(); ctx.moveTo(axEnd, oy); ctx.lineTo(axEnd - 18, oy - 10); ctx.lineTo(axEnd - 18, oy + 10); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ox, ayTop); ctx.lineTo(ox - 10, ayTop + 18); ctx.lineTo(ox + 10, ayTop + 18); ctx.closePath(); ctx.fill();
+      ctx.textAlign = 'center'; ctx.font = '400 24px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = COLORS.sub;
+      ctx.fillText('电压 V', axEnd - 40, oy + 40);
+      ctx.fillText('电流 I', ox - 40, ayTop + 20);
+      ctx.fillText('O', ox - 26, oy + 30);
+      // 两条过原点直线：陡（电阻小）、缓（电阻大）
+      const grow = easeOut(local / 30);
+      const steep = { x: ox + (axEnd - ox) * 0.55 * grow, y: oy - (oy - ayTop) * 0.9 * grow };
+      const flat = { x: ox + (axEnd - ox) * 0.85 * grow, y: oy - (oy - ayTop) * 0.45 * grow };
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = COLORS.current;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(steep.x, steep.y); ctx.stroke();
+      ctx.strokeStyle = COLORS.resistor;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(flat.x, flat.y); ctx.stroke();
+      ctx.font = '400 24px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.current; ctx.fillText('电阻小：线更陡', steep.x + 16, steep.y);
+      ctx.fillStyle = COLORS.resistor; ctx.fillText('电阻大：线更缓', flat.x + 16, flat.y + 24);
       ctx.restore();
     },
   };

@@ -61,6 +61,66 @@ window.LESSON_LIBRARY = [
       },
     ],
   },
+  {
+    id: 'ohms-law',
+    sourceUrl: 'https://ohmwork.linjiejim.com/learn/basics/ohms-law',
+    title: '欧姆定律',
+    grade: '入门 · 适合小学生',
+    summary: '从电压、电流、电阻的关系，讲清最常用的公式 I=V/R，配上例题和直线图。',
+    video: '',
+    scene: 'ohm',
+    segments: [
+      {
+        title: '一个最常用的公式',
+        narration: '这一课只讲一个公式，它是整门课里用得最多的，就是大名鼎鼎的欧姆定律。',
+        beats: 'ohmOverview',
+        audio: 'web/audio/L2S1.mp3',
+        audioSec: 9.50,
+      },
+      {
+        title: '电压推着电流',
+        narration: '把一只电阻接到电池两端，电压推着电流，从电阻里流过。',
+        beats: 'ohmCircuit',
+        audio: 'web/audio/L2S2.mp3',
+        audioSec: 7.08,
+      },
+      {
+        title: '电压加倍，电流加倍',
+        narration: '电压加倍，推得更用力，电流也跟着加倍。',
+        beats: 'ohmVoltUp',
+        audio: 'web/audio/L2S3.mp3',
+        audioSec: 5.80,
+      },
+      {
+        title: '电阻加倍，电流减半',
+        narration: '换成两倍的电阻，路变窄了，电流就只剩一半。',
+        beats: 'ohmResistUp',
+        audio: 'web/audio/L2S4.mp3',
+        audioSec: 7.00,
+      },
+      {
+        title: '公式写出来',
+        narration: '1827 年，欧姆写成公式：电流等于电压除以电阻；知道两个量，就能求第三个。',
+        beats: 'ohmFormula',
+        audio: 'web/audio/L2S5.mp3',
+        audioSec: 9.80,
+      },
+      {
+        title: '算一算',
+        narration: '五伏电源接一千欧电阻，电流就是五毫安；伏特除以千欧，直接就是毫安。',
+        beats: 'ohmExample',
+        audio: 'web/audio/L2S6.mp3',
+        audioSec: 7.68,
+      },
+      {
+        title: '一条直线',
+        narration: '电压和电流画成图，是一条过原点的直线，电阻越小线越陡；记住 I 等于 V 除以 R。',
+        beats: 'ohmGraph',
+        audio: 'web/audio/L2S7.mp3',
+        audioSec: 11.10,
+      },
+    ],
+  },
 ];
 
 // 按网址或 slug 查课程；支持完整 URL、相对路径、slug。
