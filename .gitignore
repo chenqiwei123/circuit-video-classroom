@@ -9,6 +9,11 @@ web/assets/*-check/
 # 原始/重复音频（仅保留 audio/norm 规范化旁白与配乐）
 app/audio/S*.wav
 app/audio/lesson2/
+app/audio/lesson3/
+app/audio/lesson4/
+app/audio/lesson5/
+app/audio/_segments.json
+app/audio/_durations.json
 
 # 大体积内嵌字体（渲染工程自带，不在站点内使用）
 app/public/fonts/

@@ -278,6 +278,20 @@
     ctx.restore();
   }
 
+  // 通用面板卡与居中文本辅助
+  function panelCard(ctx, x, y, w, h, r) {
+    rr(ctx, x, y, w, h, r == null ? 26 : r);
+    ctx.fillStyle = COLORS.panel; ctx.fill();
+    ctx.strokeStyle = COLORS.line; ctx.lineWidth = 2; ctx.stroke();
+  }
+  function centerText(ctx, text, x, y, font, color, align) {
+    ctx.save();
+    ctx.font = font; ctx.fillStyle = color;
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
   // ---------- 各分镜 ----------
   const BEATS = {
     overview(ctx, W, H, local, frames, t) {
@@ -603,6 +617,303 @@
       ctx.fillStyle = COLORS.current; ctx.fillText('电阻小：线更陡', steep.x + 16, steep.y);
       ctx.fillStyle = COLORS.resistor; ctx.fillText('电阻大：线更缓', flat.x + 16, flat.y + 24);
       ctx.restore();
+    },
+
+    // ---------- 第 3 课：功率与能量 ----------
+    peIntro(ctx, W, H, local, frames, t) {
+      const cardW = W * 0.36, cardH = H * 0.34, cy = H * 0.30;
+      const cards = [
+        { x: W * 0.09, icon: '热', title: '电阻会不会烫坏？', sub: '发热太大就会烧坏', color: '#ff7a7a' },
+        { x: W * 0.55, icon: '钟', title: '电池能撑多久？', sub: '看能量和耗电快慢', color: COLORS.cold },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, cy, cardW, cardH);
+        centerText(ctx, c.icon, c.x + cardW / 2, cy + cardH * 0.28, '700 50px "Microsoft YaHei", sans-serif', c.color);
+        centerText(ctx, c.title, c.x + cardW / 2, cy + cardH * 0.60, '700 28px "Microsoft YaHei", sans-serif', COLORS.text);
+        centerText(ctx, c.sub, c.x + cardW / 2, cy + cardH * 0.82, '400 23px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    pePower(ctx, W, H, local, frames, t) {
+      panelCard(ctx, W * 0.27, H * 0.26, W * 0.46, H * 0.30, 30);
+      centerText(ctx, 'P = V × I', W / 2, H * 0.40, '700 92px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+      centerText(ctx, '功率 · 单位 瓦特（W）', W / 2, H * 0.55, '400 26px "Microsoft YaHei", sans-serif', COLORS.sub);
+      const items = [
+        { x: W * 0.18, label: '变成热', color: '#ff7a7a' },
+        { x: W * 0.44, label: '变成光', color: COLORS.bulb },
+        { x: W * 0.70, label: '变成转动', color: COLORS.current },
+      ];
+      items.forEach((it) => {
+        panelCard(ctx, it.x, H * 0.66, W * 0.14, H * 0.14, 20);
+        centerText(ctx, it.label, it.x + W * 0.07, H * 0.73, '400 24px "Microsoft YaHei", sans-serif', it.color);
+      });
+    },
+
+    peFormula3(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.09, big: 'P = V I', sub: '电压 × 电流' },
+        { x: W * 0.40, big: 'P = I² R', sub: '电流平方 × 电阻' },
+        { x: W * 0.71, big: 'P = V² / R', sub: '电压平方 ÷ 电阻' },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, H * 0.28, W * 0.20, H * 0.28);
+        centerText(ctx, c.big, c.x + W * 0.10, H * 0.40, '700 38px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.hot);
+        centerText(ctx, c.sub, c.x + W * 0.10, H * 0.56, '400 21px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+      centerText(ctx, '例：5 V 接 100 Ω，电流 50 mA，三种写法都是 0.25 W', W / 2, H * 0.72, '400 26px "Microsoft YaHei", sans-serif', COLORS.text);
+    },
+
+    peRating(ctx, W, H, local, frames, t) {
+      const rs = [
+        { x: W * 0.16, w: 150, label: '0603 贴片', p: '1/10 W' },
+        { x: W * 0.44, w: 210, label: '直插电阻', p: '1/4 W' },
+        { x: W * 0.72, w: 270, label: '大功率', p: '1 W' },
+      ];
+      rs.forEach((r) => {
+        const y = H * 0.42;
+        drawResistor(ctx, r.x, y, r.w, { highlight: true });
+        centerText(ctx, r.label, r.x + r.w / 2, H * 0.30, '700 26px "Microsoft YaHei", sans-serif', COLORS.text);
+        centerText(ctx, '额定 ' + r.p, r.x + r.w / 2, H * 0.56, '400 24px "Microsoft YaHei", sans-serif', COLORS.hot);
+      });
+      centerText(ctx, '个头越大，散热越好；热散不出去，电阻就会烧坏', W / 2, H * 0.72, '400 26px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    peSquare(ctx, W, H, local, frames, t) {
+      const ox = W * 0.30, oy = H * 0.72, axEnd = W * 0.82, ayTop = H * 0.28;
+      ctx.save();
+      ctx.strokeStyle = COLORS.line; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(axEnd, oy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, ayTop); ctx.stroke();
+      centerText(ctx, '电压 V', axEnd - 40, oy + 40, '400 24px "Microsoft YaHei", sans-serif', COLORS.sub);
+      centerText(ctx, '功率 P', ox - 40, ayTop + 20, '400 24px "Microsoft YaHei", sans-serif', COLORS.sub);
+      const grow = easeOut(local / 30);
+      ctx.strokeStyle = COLORS.hot; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(ox, oy);
+      for (let i = 0; i <= 20; i++) {
+        const f = i / 20;
+        ctx.lineTo(ox + (axEnd - ox) * f * grow, oy - (oy - ayTop) * f * f * grow);
+      }
+      ctx.stroke();
+      centerText(ctx, '电压翻倍 → 功率变成 4 倍', W / 2, H * 0.22, '700 28px "Microsoft YaHei", sans-serif', COLORS.hot);
+      ctx.restore();
+    },
+
+    peEnergy(ctx, W, H, local, frames, t) {
+      centerText(ctx, 'E = P × t', W / 2, H * 0.30, '700 76px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+      const items = [
+        { x: W * 0.14, big: 'P', sub: '功率（瓦 W）' },
+        { x: W * 0.45, big: '× t', sub: '时间（秒 / 时）' },
+        { x: W * 0.72, big: 'E', sub: '能量（焦耳 / 瓦时）' },
+      ];
+      items.forEach((it) => {
+        panelCard(ctx, it.x, H * 0.48, W * 0.18, H * 0.24);
+        centerText(ctx, it.big, it.x + W * 0.09, H * 0.56, '700 44px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.current);
+        centerText(ctx, it.sub, it.x + W * 0.09, H * 0.66, '400 20px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    peBattery(ctx, W, H, local, frames, t) {
+      const bx = W * 0.22, by = H * 0.46;
+      ctx.save();
+      ctx.lineWidth = 5; ctx.strokeStyle = COLORS.hot;
+      rr(ctx, bx - 90, by - 55, 180, 110, 18); ctx.stroke();
+      centerText(ctx, '3000 mAh', bx, by, '700 30px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.hot);
+      ctx.restore();
+      const rows = [
+        { y: H * 0.34, big: '100 mA', sub: '平均电流' },
+        { y: H * 0.50, big: '30 小时', sub: '续航 = 容量 ÷ 电流' },
+        { y: H * 0.66, big: 'Ah × V', sub: '容量乘电压才是能量' },
+      ];
+      rows.forEach((r) => {
+        panelCard(ctx, W * 0.52, r.y - 34, W * 0.34, 68);
+        centerText(ctx, r.big, W * 0.69, r.y - 8, '700 30px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+        centerText(ctx, r.sub, W * 0.69, r.y + 18, '400 21px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    // ---------- 第 4 课：串联与并联 ----------
+    spIntro(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.10, title: '串联', sub: '首尾相接 · 一条路', color: COLORS.current },
+        { x: W * 0.56, title: '并联', sub: '两端相接 · 几条路', color: COLORS.cold },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, H * 0.32, W * 0.34, H * 0.30);
+        centerText(ctx, c.title, c.x + W * 0.17, H * 0.44, '700 44px "Microsoft YaHei", sans-serif', c.color);
+        centerText(ctx, c.sub, c.x + W * 0.17, H * 0.58, '400 24px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    spSeries(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100);
+      drawResistor(ctx, c.rect.x + 120, c.rect.y, 150);
+      drawResistor(ctx, c.rect.x + 300, c.rect.y, 150);
+      drawResistor(ctx, c.rect.x + 480, c.rect.y, 150);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      centerText(ctx, '电流处处相同，电压按阻值来分', W / 2, H * 0.78, '400 26px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    spSeriesR(ctx, W, H, local, frames, t) {
+      centerText(ctx, 'R = R1 + R2 + R3', W / 2, H * 0.30, '700 60px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+      const rs = [{ x: W * 0.14, big: '1 kΩ' }, { x: W * 0.40, big: '2 kΩ' }, { x: W * 0.66, big: '3 kΩ' }];
+      rs.forEach((r) => {
+        panelCard(ctx, r.x, H * 0.46, W * 0.20, H * 0.22);
+        centerText(ctx, r.big, r.x + W * 0.10, H * 0.57, '700 34px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+      });
+      centerText(ctx, '相加 = 6 kΩ，回路电流 1 mA', W / 2, H * 0.76, '400 26px "Microsoft YaHei", sans-serif', COLORS.current);
+    },
+
+    spParallel(ctx, W, H, local, frames, t) {
+      const L = W * 0.22, R = W * 0.78, ty = H * 0.32, by = H * 0.62;
+      ctx.save();
+      ctx.lineWidth = 6; ctx.strokeStyle = COLORS.wire;
+      ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(L, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(R, ty); ctx.lineTo(R, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(R, ty); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(L, by); ctx.lineTo(R, by); ctx.stroke();
+      drawBattery(ctx, L, (ty + by) / 2, 110, 90);
+      const cols = [W * 0.36, W * 0.50, W * 0.64];
+      cols.forEach((cx) => {
+        ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx, by); ctx.stroke();
+        drawResistor(ctx, cx - 60, (ty + by) / 2, 120, { narrow: true });
+      });
+      ctx.restore();
+      centerText(ctx, '每条路电压相同，阻值越小电流越大', W / 2, H * 0.76, '400 26px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    spParallelR(ctx, W, H, local, frames, t) {
+      centerText(ctx, '1/R = 1/R1 + 1/R2 + 1/R3', W / 2, H * 0.30, '700 50px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+      panelCard(ctx, W * 0.16, H * 0.46, W * 0.68, H * 0.18);
+      centerText(ctx, '总电阻比最小的那只还要小', W / 2, H * 0.52, '700 28px "Microsoft YaHei", sans-serif', COLORS.current);
+      centerText(ctx, '两只一样大的电阻并联，阻值正好减半', W / 2, H * 0.60, '400 24px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    spCompare(ctx, W, H, local, frames, t) {
+      const rows = [
+        { k: '电流', s: '处处相同', p: '各支路相加' },
+        { k: '电压', s: '相加等于总电压', p: '处处相同' },
+        { k: '等效电阻', s: '相加，比最大还大', p: '倒数相加，比最小还小' },
+        { k: '断开一只', s: '整串都没电', p: '其他照常工作' },
+      ];
+      const x0 = W * 0.18, col1 = W * 0.44, col2 = W * 0.68, rowH = 58, y0 = H * 0.34;
+      centerText(ctx, '串联', col1, y0 - 34, '700 28px "Microsoft YaHei", sans-serif', COLORS.current);
+      centerText(ctx, '并联', col2, y0 - 34, '700 28px "Microsoft YaHei", sans-serif', COLORS.cold);
+      rows.forEach((r, i) => {
+        const y = y0 + i * rowH;
+        centerText(ctx, r.k, x0, y, '700 23px "Microsoft YaHei", sans-serif', COLORS.text, 'left');
+        centerText(ctx, r.s, col1, y, '400 21px "Microsoft YaHei", sans-serif', COLORS.sub);
+        centerText(ctx, r.p, col2, y, '400 21px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    spUse(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.10, big: '拼阻值', sub: '串起来加大，并联减小' },
+        { x: W * 0.40, big: '插座并联', sub: '每个电器都拿到 220 V' },
+        { x: W * 0.70, big: '电池串联', sub: '两节相加 1.5+1.5=3 V' },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, H * 0.34, W * 0.20, H * 0.30);
+        centerText(ctx, c.big, c.x + W * 0.10, H * 0.44, '700 28px "Microsoft YaHei", sans-serif', COLORS.text);
+        centerText(ctx, c.sub, c.x + W * 0.10, H * 0.58, '400 20px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+    },
+
+    // ---------- 第 5 课：分压器与基尔霍夫 ----------
+    vdIntro(ctx, W, H, local, frames, t) {
+      centerText(ctx, '只有 5 V，引脚只认 3.3 V', W / 2, H * 0.30, '700 34px "Microsoft YaHei", sans-serif', COLORS.text);
+      panelCard(ctx, W * 0.14, H * 0.46, W * 0.22, H * 0.20);
+      centerText(ctx, '5 V', W * 0.25, H * 0.56, '700 40px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.hot);
+      centerText(ctx, '→', W * 0.50, H * 0.56, '700 40px sans-serif', COLORS.line);
+      panelCard(ctx, W * 0.64, H * 0.46, W * 0.22, H * 0.20);
+      centerText(ctx, '3.3 V', W * 0.75, H * 0.56, '700 40px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.current);
+      centerText(ctx, '两只电阻就能解决，这就是分压器', W / 2, H * 0.74, '400 26px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    vdKCL(ctx, W, H, local, frames, t) {
+      const nx = W * 0.5, ny = H * 0.46;
+      ctx.save();
+      ctx.fillStyle = COLORS.text; ctx.beginPath(); ctx.arc(nx, ny, 14, 0, TAU); ctx.fill();
+      ctx.strokeStyle = COLORS.current; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(W * 0.18, ny); ctx.lineTo(nx - 20, ny); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(nx - 20, ny); ctx.lineTo(nx - 40, ny - 14); ctx.lineTo(nx - 40, ny + 14); ctx.closePath();
+      ctx.fillStyle = COLORS.current; ctx.fill();
+      centerText(ctx, 'I1 流入 5 mA', W * 0.26, ny - 42, '400 24px "Microsoft YaHei", sans-serif', COLORS.current);
+      ctx.strokeStyle = COLORS.cold;
+      ctx.beginPath(); ctx.moveTo(nx + 10, ny - 6); ctx.lineTo(W * 0.80, H * 0.32); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(nx + 10, ny + 6); ctx.lineTo(W * 0.80, H * 0.60); ctx.stroke();
+      centerText(ctx, 'I2 3 mA', W * 0.74, H * 0.28, '400 24px "Microsoft YaHei", sans-serif', COLORS.cold);
+      centerText(ctx, 'I3 2 mA', W * 0.74, H * 0.66, '400 24px "Microsoft YaHei", sans-serif', COLORS.cold);
+      centerText(ctx, '流进 = 流出：5 = 3 + 2', W / 2, H * 0.78, '700 28px "Microsoft YaHei", sans-serif', COLORS.text);
+      ctx.restore();
+    },
+
+    vdKVL(ctx, W, H, local, frames, t) {
+      const c = mainCircuit(W, H);
+      drawWires(ctx, c.rect);
+      drawBattery(ctx, c.battery.cx, c.battery.cy, 130, 100, { highlight: true });
+      drawResistor(ctx, c.resistor.x, c.resistor.y, 230);
+      drawBulb(ctx, c.bulb.cx, c.bulb.cy, 56, true, t);
+      chargeDots(ctx, c.rect, local, 9, { radius: 10 });
+      centerText(ctx, '升高的 = 降低的：1.67 + 3.33 = 5 V', W / 2, H * 0.78, '700 26px "Microsoft YaHei", sans-serif', COLORS.text);
+    },
+
+    vdDivider(ctx, W, H, local, frames, t) {
+      const L = W * 0.30, R = W * 0.70, ty = H * 0.28, my = H * 0.46, by = H * 0.64;
+      ctx.save();
+      ctx.lineWidth = 6; ctx.strokeStyle = COLORS.wire;
+      ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(L, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(R, ty); ctx.lineTo(R, by); ctx.stroke();
+      drawResistor(ctx, L - 60, ty + 30, 120, { highlight: true });
+      drawResistor(ctx, L - 60, by - 30, 120, { highlight: true });
+      ctx.beginPath(); ctx.moveTo(L, my); ctx.lineTo(R, my); ctx.stroke();
+      drawBattery(ctx, R, my, 100, 80);
+      centerText(ctx, 'R1 上', L, H * 0.22, '400 22px "Microsoft YaHei", sans-serif', COLORS.text);
+      centerText(ctx, 'R2 下', L, H * 0.72, '400 22px "Microsoft YaHei", sans-serif', COLORS.text);
+      centerText(ctx, 'Vout', R, my - 30, '400 22px "Microsoft YaHei", sans-serif', COLORS.current);
+      centerText(ctx, 'Vout = Vin × R2 ÷ (R1 + R2)', W / 2, H * 0.78, '700 26px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.hot);
+      ctx.restore();
+    },
+
+    vdRatio(ctx, W, H, local, frames, t) {
+      const cards = [
+        { x: W * 0.12, big: '5 V', sub: '输入 Vin' },
+        { x: W * 0.38, big: '10 kΩ', sub: 'R1' },
+        { x: W * 0.64, big: '20 kΩ', sub: 'R2' },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, H * 0.30, W * 0.20, H * 0.22);
+        centerText(ctx, c.big, c.x + W * 0.10, H * 0.38, '700 32px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.text);
+        centerText(ctx, c.sub, c.x + W * 0.10, H * 0.46, '400 21px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+      centerText(ctx, 'Vout ≈ 3.33 V', W / 2, H * 0.58, '700 38px "Baloo 2", "Microsoft YaHei", sans-serif', COLORS.current);
+      centerText(ctx, '两只相等 → 减半；同时放大十倍，比值不变', W / 2, H * 0.72, '400 24px "Microsoft YaHei", sans-serif', COLORS.sub);
+    },
+
+    vdLoad(ctx, W, H, local, frames, t) {
+      centerText(ctx, '负载 RL 和 R2 并联，输出被拉低', W / 2, H * 0.26, '700 28px "Microsoft YaHei", sans-serif', COLORS.text);
+      const cards = [
+        { x: W * 0.14, big: '3.33 V', sub: '空载输出', color: COLORS.current },
+        { x: W * 0.45, big: '2.00 V', sub: '接上 10 kΩ 负载', color: '#ff7a7a' },
+      ];
+      cards.forEach((c) => {
+        panelCard(ctx, c.x, H * 0.38, W * 0.30, H * 0.24);
+        centerText(ctx, c.big, c.x + W * 0.15, H * 0.46, '700 36px "Baloo 2", "Microsoft YaHei", sans-serif', c.color);
+        centerText(ctx, c.sub, c.x + W * 0.15, H * 0.56, '400 22px "Microsoft YaHei", sans-serif', COLORS.sub);
+      });
+      centerText(ctx, '负载电阻至少是 R2 的十倍，输出才稳', W / 2, H * 0.72, '400 26px "Microsoft YaHei", sans-serif', COLORS.hot);
+    },
+
+    vdUse(ctx, W, H, local, frames, t) {
+      const use = [{ x: W * 0.10, label: 'ADC 采样' }, { x: W * 0.40, label: '电位器旋钮' }, { x: W * 0.70, label: '电平转换' }];
+      use.forEach((u) => {
+        panelCard(ctx, u.x, H * 0.32, W * 0.20, H * 0.20);
+        centerText(ctx, u.label, u.x + W * 0.10, H * 0.42, '700 24px "Microsoft YaHei", sans-serif', COLORS.current);
+      });
+      panelCard(ctx, W * 0.16, H * 0.58, W * 0.68, H * 0.18);
+      centerText(ctx, '✕ 不能拿来给模块供电，供电要用稳压器', W / 2, H * 0.67, '700 26px "Microsoft YaHei", sans-serif', COLORS.hot);
     },
   };
 
